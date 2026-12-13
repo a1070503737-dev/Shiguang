@@ -1,0 +1,72 @@
+plugins {
+    id 'com.android.application' version '9.2.1'
+    id 'org.jetbrains.kotlin.plugin.compose' version '2.3.20'
+    id 'com.google.devtools.ksp' version '2.3.6'
+}
+def signed = ['RESTORE_STORE','RESTORE_STORE_PASSWORD','RESTORE_ALIAS','RESTORE_KEY_PASSWORD'].every { System.getenv(it) }
+android {
+    namespace = 'com.personal.photorestore'
+    compileSdk = 37
+    defaultConfig {
+        applicationId = 'com.personal.photorestore'
+        minSdk = 29
+        targetSdk = 37
+        versionCode = 1
+        versionName = '1.0.0'
+        testInstrumentationRunner = 'androidx.test.runner.AndroidJUnitRunner'
+    }
+    signingConfigs {
+        if (signed) {
+            production {
+                storeFile = file(System.getenv('RESTORE_STORE'))
+                storePassword = System.getenv('RESTORE_STORE_PASSWORD')
+                keyAlias = System.getenv('RESTORE_ALIAS')
+                keyPassword = System.getenv('RESTORE_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (signed) signingConfig = signingConfigs.production
+            minifyEnabled = false
+        }
+    }
+    testOptions { unitTests.includeAndroidResources = true }
+    buildFeatures { compose = true }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+ksp { arg("room.schemaLocation", "$projectDir/schemas") }
+dependencies {
+    implementation platform('androidx.compose:compose-bom:2025.12.00')
+    implementation 'androidx.compose.material3:material3'
+    implementation 'androidx.compose.material:material-icons-core:1.7.8'
+    implementation 'androidx.activity:activity-compose:1.12.2'
+    implementation 'androidx.lifecycle:lifecycle-viewmodel-compose:2.10.0'
+    implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.10.0'
+    implementation 'androidx.datastore:datastore-preferences:1.2.0'
+    implementation 'androidx.room:room-runtime:2.8.4'
+    implementation 'androidx.room:room-ktx:2.8.4'
+    ksp 'androidx.room:room-compiler:2.8.4'
+    implementation 'androidx.media3:media3-transformer:1.9.0'
+    implementation 'androidx.exifinterface:exifinterface:1.4.2'
+    implementation 'io.coil-kt:coil-compose:2.7.0'
+    implementation 'io.coil-kt:coil-video:2.7.0'
+    implementation 'org.apache.commons:commons-compress:1.27.1'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2'
+    testImplementation 'org.robolectric:robolectric:4.16.1'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20250517'
+    androidTestImplementation 'androidx.test.ext:junit:1.3.0'
+    androidTestImplementation 'androidx.test:runner:1.7.0'
+}
+
+tasks.withType(Test).configureEach {
+    maxHeapSize = '1200m'
+    systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2'
+    ['https.proxyHost','https.proxyPort','http.proxyHost','http.proxyPort'].each { key ->
+        if (System.getProperty(key)) systemProperty key, System.getProperty(key)
+    }
+}
